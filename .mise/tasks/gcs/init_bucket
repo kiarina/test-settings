@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+#MISE description="Create a private Cloud Storage bucket for test settings"
+#USAGE flag "--location <location>" help="Bucket location (default: asia-northeast1)"
+#USAGE arg "[bucket_name]" help="Bucket name (defaults to $BUCKET_NAME)"
+
+set -euo pipefail
+
+require_command() {
+    local name="$1"
+
+    if ! command -v "$name" >/dev/null 2>&1; then
+        echo "❌ Required command not found: $name" >&2
+        exit 1
+    fi
+}
+
+project_id="${TEST_SETTINGS_PROJECT_ID:-}"
+bucket_name="${usage_bucket_name:-${BUCKET_NAME:-}}"
+location="${usage_location:-${LOCATION:-asia-northeast1}}"
+
+if [ -z "$project_id" ]; then
+    echo "❌ Environment variable TEST_SETTINGS_PROJECT_ID is required." >&2
+    exit 1
+fi
+
+if [ -z "$bucket_name" ]; then
+    echo "❌ A bucket name is required (pass an argument or set BUCKET_NAME)." >&2
+    exit 1
+fi
+
+require_command "gcloud"
+
+echo "🪣 Creating Cloud Storage bucket:"
+echo "   Bucket:   gs://$bucket_name"
+echo "   Project:  $project_id"
+echo "   Location: $location"
+
+gcloud storage buckets create "gs://$bucket_name" \
+    --project="$project_id" \
+    --location="$location" \
+    --default-storage-class=STANDARD \
+    --uniform-bucket-level-access \
+    --public-access-prevention \
+    --soft-delete-duration=7d
+
+echo "✅ Created gs://$bucket_name. Current configuration:"
+gcloud storage buckets describe "gs://$bucket_name"

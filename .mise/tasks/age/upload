@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+#MISE description="Back up the age key to Google Cloud Secret Manager"
+#USAGE flag "--dry-run" help="Show the target secret without uploading"
+
+set -euo pipefail
+
+dry_run="${usage_dry_run:-false}"
+
+require_env() {
+    local name="$1"
+
+    if [ -z "${!name:-}" ]; then
+        echo "❌ Environment variable $name is required." >&2
+        exit 1
+    fi
+}
+
+require_command() {
+    local name="$1"
+
+    if ! command -v "$name" >/dev/null 2>&1; then
+        echo "❌ Required command not found: $name" >&2
+        exit 1
+    fi
+}
+
+require_env "TEST_SETTINGS_PROJECT_ID"
+require_env "TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
+
+project_id="$TEST_SETTINGS_PROJECT_ID"
+secret_name="$TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
+key_file="$HOME/.config/age/keys.txt"
+
+if [ ! -f "$key_file" ]; then
+    echo "❌ age key not found: $key_file" >&2
+    echo "   Run 'mise run age:init' first." >&2
+    exit 1
+fi
+
+echo "🔐 Age key selected for upload:"
+echo "   $key_file -> projects/$project_id/secrets/$secret_name"
+
+if [ "$dry_run" = "true" ]; then
+    echo "✅ Dry run completed. No secret was created or updated."
+    exit 0
+fi
+
+require_command "gcloud"
+
+if ! gcloud secrets describe "$secret_name" --project "$project_id" >/dev/null 2>&1; then
+    echo "Creating secret $secret_name..."
+    gcloud secrets create "$secret_name" \
+        --project "$project_id" \
+        --replication-policy=automatic
+fi
+
+gcloud secrets versions add "$secret_name" \
+    --project "$project_id" \
+    --data-file="$key_file"
+
+echo "✅ Uploaded the age key to projects/$project_id/secrets/$secret_name."

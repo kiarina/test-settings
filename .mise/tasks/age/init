@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+#MISE description="Create a new age key at ~/.config/age/keys.txt"
+
+set -euo pipefail
+
+require_command() {
+    local name="$1"
+
+    if ! command -v "$name" >/dev/null 2>&1; then
+        echo "❌ Required command not found: $name" >&2
+        exit 1
+    fi
+}
+
+require_command "age-keygen"
+
+key_dir="$HOME/.config/age"
+key_file="$key_dir/keys.txt"
+
+if [ -e "$key_file" ] || [ -L "$key_file" ]; then
+    echo "❌ An age key already exists: $key_file" >&2
+    echo "   Refusing to overwrite it. Remove it manually if you intend to replace it." >&2
+    exit 1
+fi
+
+mkdir -p "$key_dir"
+chmod 700 "$key_dir"
+
+age-keygen -o "$key_file"
+chmod 600 "$key_file"
+
+recipient="$(age-keygen -y "$key_file")"
+
+echo "✅ Created an age key: $key_file"
+echo "   Public recipient: $recipient"
+echo ""
+echo "ℹ️  The key file contains an AGE-SECRET-KEY- identity and must be kept secret."
+echo "   Store a recovery copy in a password manager. Do not commit it to any"
+echo "   repository, the test settings bucket, shell history, chat, or issue tracker."
+echo "   Run 'mise run age:upload' to back it up to Google Cloud Secret Manager."

@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+#MISE description="Restore the age key from Google Cloud Secret Manager"
+#USAGE flag "--force" help="Replace an existing local age key"
+#USAGE flag "--dry-run" help="Show the source secret without downloading"
+
+set -euo pipefail
+
+force="${usage_force:-false}"
+dry_run="${usage_dry_run:-false}"
+
+require_env() {
+    local name="$1"
+
+    if [ -z "${!name:-}" ]; then
+        echo "❌ Environment variable $name is required." >&2
+        exit 1
+    fi
+}
+
+require_command() {
+    local name="$1"
+
+    if ! command -v "$name" >/dev/null 2>&1; then
+        echo "❌ Required command not found: $name" >&2
+        exit 1
+    fi
+}
+
+require_env "TEST_SETTINGS_PROJECT_ID"
+require_env "TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
+
+project_id="$TEST_SETTINGS_PROJECT_ID"
+secret_name="$TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
+key_dir="$HOME/.config/age"
+key_file="$key_dir/keys.txt"
+
+echo "🔓 Age key selected for download:"
+echo "   projects/$project_id/secrets/$secret_name -> $key_file"
+
+if [ "$force" = "false" ] && [ "$dry_run" = "false" ]; then
+    if [ -e "$key_file" ] || [ -L "$key_file" ]; then
+        echo "❌ Refusing to replace the existing age key: $key_file" >&2
+        echo "   Run with --force to replace it." >&2
+        exit 1
+    fi
+fi
+
+if [ "$dry_run" = "true" ]; then
+    if [ -e "$key_file" ] || [ -L "$key_file" ]; then
+        echo "⚠️  Existing key would require --force: $key_file"
+    fi
+    echo "✅ Dry run completed. No key was downloaded."
+    exit 0
+fi
+
+require_command "gcloud"
+
+mkdir -p "$key_dir"
+chmod 700 "$key_dir"
+
+temporary_path="$(mktemp "$key_dir/.keys.txt.tmp.XXXXXX")"
+trap 'rm -f "$temporary_path"' EXIT
+
+if ! gcloud secrets versions access latest \
+    --secret "$secret_name" \
+    --project "$project_id" \
+    >"$temporary_path"; then
+    echo "❌ Failed to access projects/$project_id/secrets/$secret_name." >&2
+    exit 1
+fi
+
+chmod 600 "$temporary_path"
+mv -f "$temporary_path" "$key_file"
+trap - EXIT
+
+echo "✅ Restored the age key to $key_file."
