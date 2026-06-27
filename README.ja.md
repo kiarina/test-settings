@@ -2,16 +2,17 @@
 
 [English](README.md) | 日本語
 
-gitignore された `.env` と `test_settings.yaml` を安全に保管し、
-複数のマシン間で共有するための `mise` task です。
+このリポジトリは、[pydantic-settings-manager](https://github.com/kiarina/pydantic-settings-manager) を使う Python プロジェクトの、
+gitignore されたテスト用の `.env` と `test_settings.yaml` を安全に保管し、
+複数のマシンで共有する [mise Tasks](https://mise.jdx.dev/tasks/) を提供します。
 
 これらの task は対象ファイルを [age](https://age-encryption.org/) で暗号化し、
 暗号化済みファイルだけを private な Google Cloud Storage bucket に保存します。
 age 鍵自体は Google Cloud Secret Manager に backup され、別のマシンで復元できます。
 
-## Tasks
+## mise Tasks
 
-| Task | 説明 |
+| Task | Description |
 | --- | --- |
 | `age:init` | `~/.config/age/keys.txt` に新しい age 鍵を作成する |
 | `age:upload` | age 鍵を Google Cloud Secret Manager に backup する |

@@ -2,11 +2,11 @@
 
 English | [日本語](README.ja.md)
 
-`mise` tasks for storing gitignored `.env` and `test_settings.yaml` files securely and sharing them across machines.
+This repository provides [mise Tasks](https://mise.jdx.dev/tasks/) for storing the gitignored test `.env` and `test_settings.yaml` files of a Python project that uses [pydantic-settings-manager](https://github.com/kiarina/pydantic-settings-manager) securely and sharing them across machines.
 
 The tasks encrypt these files with [age](https://age-encryption.org/) and store only the encrypted files in a private Google Cloud Storage bucket. The age key itself is backed up to Google Cloud Secret Manager so it can be restored on another machine.
 
-## Tasks
+## mise Tasks
 
 | Task | Description |
 | --- | --- |
