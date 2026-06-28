@@ -49,7 +49,7 @@ gcloud config get project
 | `TEST_SETTINGS_PROJECT_ID` | （必須） | 対象とする Google Cloud project ID。 |
 | `TEST_SETTINGS_BUCKET_NAME` | `${TEST_SETTINGS_PROJECT_ID}-test-settings` | test settings を保存する bucket 名。保存先は `gs://${TEST_SETTINGS_BUCKET_NAME}/{owner}/{repo}` となり、`{owner}/{repo}` は `origin` remote の GitHub repository から導出されます。`gcs:init_bucket` / upload / download / delete で使用します。 |
 | `TEST_SETTINGS_BUCKET_LOCATION` | gcloud の compute/region、なければ `asia-northeast1` | `gcs:init_bucket` で作成する bucket の location。 |
-| `TEST_SETTINGS_AGE_KEYS_PATH` | `$HOME/.config/age/keys.txt` | age 鍵ファイルのパス。暗号化用の recipient（公開鍵）と復号用の identity（秘密鍵）はこのファイルから導出します。ファイルに複数の鍵がある場合、`test-settings:upload` はその全 recipient 宛に暗号化し、どの鍵でも復号できます（ローテーション用）。`age:init` / `age:rotate` / `test-settings:upload` / `test-settings:download` / Secret Manager 系 task で使用します。 |
+| `TEST_SETTINGS_AGE_KEYS_PATH` | `$HOME/.config/test-settings/age/keys.txt` | age 鍵ファイルのパス。暗号化用の recipient（公開鍵）と復号用の identity（秘密鍵）はこのファイルから導出します。ファイルに複数の鍵がある場合、`test-settings:upload` はその全 recipient 宛に暗号化し、どの鍵でも復号できます（ローテーション用）。`age:init` / `age:rotate` / `test-settings:upload` / `test-settings:download` / Secret Manager 系 task で使用します。 |
 | `TEST_SETTINGS_AGE_KEYS_SECRET_NAME` | `test-settings-age-keys` | age 鍵を保存する Secret Manager の secret 名。 |
 
 ## Quick start

@@ -15,7 +15,7 @@ fi
 
 project_id="$TEST_SETTINGS_PROJECT_ID"
 secret_name="${TEST_SETTINGS_AGE_KEYS_SECRET_NAME:-test-settings-age-keys}"
-key_file="${TEST_SETTINGS_AGE_KEYS_PATH:-$HOME/.config/age/keys.txt}"
+key_file="${TEST_SETTINGS_AGE_KEYS_PATH:-$HOME/.config/test-settings/age/keys.txt}"
 key_dir="$(dirname "$key_file")"
 
 echo "🔓 Age key selected for download:"

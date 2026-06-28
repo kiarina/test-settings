@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Append a new age key to the key file for rotation (default ~/.config/age/keys.txt)"
+#MISE description="Append a new age key to the key file for rotation (default ~/.config/test-settings/age/keys.txt)"
 
 set -euo pipefail
 
@@ -8,7 +8,7 @@ if ! command -v age-keygen >/dev/null 2>&1; then
     exit 1
 fi
 
-key_file="${TEST_SETTINGS_AGE_KEYS_PATH:-$HOME/.config/age/keys.txt}"
+key_file="${TEST_SETTINGS_AGE_KEYS_PATH:-$HOME/.config/test-settings/age/keys.txt}"
 
 if [ ! -f "$key_file" ]; then
     echo "❌ No age key to rotate: $key_file" >&2
