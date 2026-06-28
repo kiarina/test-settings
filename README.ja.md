@@ -50,15 +50,12 @@ export TEST_SETTINGS_PROJECT_ID="your-google-cloud-project"
 # TODO: secret 名は、デフォルト値を設定するようにしたい
 export TEST_SETTINGS_AGE_KEYS_SECRET_NAME="test-settings-age-keys"
 
-# age 鍵を生成する
-mise run age:init
-
-# age 鍵を Secret Manager に upload
+mise run age:init  # age 鍵を生成する
 mise run secret-manager:upload --dry-run
-mise run secret-manager:upload
+mise run secret-manager:upload  # age 鍵を Secret Manager に upload
 
+mise run gcs:init_bucket  # GCS private bucket を作成する
 ```
-
 
 ## mise Tasks
 
@@ -150,8 +147,10 @@ Bucket name はグローバルに一意です。
 
 ```sh
 export TEST_SETTINGS_PROJECT_ID="your-google-cloud-project"
-export BUCKET_NAME="your-unique-private-test-settings-bucket"
-export LOCATION="asia-northeast1"
+# 任意。未指定なら "$TEST_SETTINGS_PROJECT_ID-test-settings" を使用します。
+export TEST_SETTINGS_BUCKET_NAME="your-unique-private-test-settings-bucket"
+# 任意。未指定なら gcloud の `compute/region` 設定、それもなければ `asia-northeast1` を使用します。
+export TEST_SETTINGS_BUCKET_LOCATION="asia-northeast1"
 ```
 
 uniform bucket-level access、public access prevention、7日間の soft delete を設定して bucket を作成します。
@@ -160,7 +159,7 @@ uniform bucket-level access、public access prevention、7日間の soft delete 
 mise run gcs:init_bucket
 ```
 
-task は `gs://$BUCKET_NAME` を作成し、その設定を表示します。
+task は `gs://$TEST_SETTINGS_BUCKET_NAME` を作成し、その設定を表示します。
 Bucket の location は作成後に変更できません。
 soft delete は誤った上書きや削除からの復旧に利用できますが、保持中の object に storage cost が発生します。
 
@@ -172,7 +171,7 @@ Bucket を作成したユーザーは、project-level role によってすでに
 upload と download を行うユーザーへ付与する場合:
 
 ```sh
-export BUCKET_NAME="your-unique-private-test-settings-bucket"
+export TEST_SETTINGS_BUCKET_NAME="your-unique-private-test-settings-bucket"
 export PRINCIPAL="user:developer@example.com"
 
 mise run gcs:grant_access
@@ -206,7 +205,7 @@ test settings task は次の環境変数を使用します。
 recipient と identity を `~/.config/age/keys.txt` から導出して、shell で設定します。
 
 ```sh
-export TEST_SETTINGS_GCS_URI="gs://$BUCKET_NAME/your-prefix"
+export TEST_SETTINGS_GCS_URI="gs://$TEST_SETTINGS_BUCKET_NAME/your-prefix"
 export TEST_SETTINGS_AGE_RECIPIENT="$(age-keygen -y "$HOME/.config/age/keys.txt")"
 export TEST_SETTINGS_AGE_IDENTITY="$(cat "$HOME/.config/age/keys.txt")"
 ```
@@ -371,7 +370,7 @@ gcloud storage ls --recursive "$TEST_SETTINGS_GCS_URI"
 Bucket administrator は IAM policy も確認できます。
 
 ```sh
-gcloud storage buckets get-iam-policy "gs://$BUCKET_NAME"
+gcloud storage buckets get-iam-policy "gs://$TEST_SETTINGS_BUCKET_NAME"
 ```
 
 ### Existing local files

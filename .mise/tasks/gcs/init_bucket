@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #MISE description="Create a private Cloud Storage bucket for test settings"
-#USAGE flag "--location <location>" help="Bucket location (default: asia-northeast1)"
-#USAGE arg "[bucket_name]" help="Bucket name (defaults to $BUCKET_NAME)"
+#USAGE flag "--location <location>" help="Bucket location (default: \$TEST_SETTINGS_BUCKET_LOCATION, gcloud compute/region, then asia-northeast1)"
+#USAGE arg "[bucket_name]" help="Bucket name (defaults to \$TEST_SETTINGS_BUCKET_NAME, then \$TEST_SETTINGS_PROJECT_ID-test-settings)"
 
 set -euo pipefail
 
@@ -15,20 +15,29 @@ require_command() {
 }
 
 project_id="${TEST_SETTINGS_PROJECT_ID:-}"
-bucket_name="${usage_bucket_name:-${BUCKET_NAME:-}}"
-location="${usage_location:-${LOCATION:-asia-northeast1}}"
 
 if [ -z "$project_id" ]; then
     echo "❌ Environment variable TEST_SETTINGS_PROJECT_ID is required." >&2
     exit 1
 fi
 
-if [ -z "$bucket_name" ]; then
-    echo "❌ A bucket name is required (pass an argument or set BUCKET_NAME)." >&2
-    exit 1
-fi
+# Resolve the bucket name, defaulting to "<project_id>-test-settings".
+bucket_name="${usage_bucket_name:-${TEST_SETTINGS_BUCKET_NAME:-${project_id}-test-settings}}"
 
 require_command "gcloud"
+
+# Resolve the bucket location with the following precedence:
+#   1. --location flag
+#   2. TEST_SETTINGS_BUCKET_LOCATION
+#   3. gcloud config (compute/region), if set
+#   4. asia-northeast1
+location="${usage_location:-${TEST_SETTINGS_BUCKET_LOCATION:-}}"
+if [ -z "$location" ]; then
+    location="$(gcloud config get-value compute/region 2>/dev/null || true)"
+fi
+if [ -z "$location" ] || [ "$location" = "(unset)" ]; then
+    location="asia-northeast1"
+fi
 
 echo "🪣 Creating Cloud Storage bucket:"
 echo "   Bucket:   gs://$bucket_name"

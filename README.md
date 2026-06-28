@@ -106,8 +106,10 @@ Bucket names are globally unique. Choose a unique name and a location suitable f
 
 ```sh
 export TEST_SETTINGS_PROJECT_ID="your-google-cloud-project"
-export BUCKET_NAME="your-unique-private-test-settings-bucket"
-export LOCATION="asia-northeast1"
+# Optional. Defaults to "$TEST_SETTINGS_PROJECT_ID-test-settings".
+export TEST_SETTINGS_BUCKET_NAME="your-unique-private-test-settings-bucket"
+# Optional. Falls back to the gcloud `compute/region` config, then `asia-northeast1`.
+export TEST_SETTINGS_BUCKET_LOCATION="asia-northeast1"
 ```
 
 Create the bucket with uniform bucket-level access, public access prevention, and 7-day soft delete.
@@ -116,7 +118,7 @@ Create the bucket with uniform bucket-level access, public access prevention, an
 mise run gcs:init_bucket
 ```
 
-The task creates `gs://$BUCKET_NAME` and prints its configuration. A bucket location cannot be changed after creation. Soft delete lets you recover from accidental overwrites or deletions but incurs storage cost for retained objects.
+The task creates `gs://$TEST_SETTINGS_BUCKET_NAME` and prints its configuration. A bucket location cannot be changed after creation. Soft delete lets you recover from accidental overwrites or deletions but incurs storage cost for retained objects.
 
 ## Grant access
 
@@ -125,7 +127,7 @@ The user who created the bucket may already have access through a project-level 
 For users who upload and download:
 
 ```sh
-export BUCKET_NAME="your-unique-private-test-settings-bucket"
+export TEST_SETTINGS_BUCKET_NAME="your-unique-private-test-settings-bucket"
 export PRINCIPAL="user:developer@example.com"
 
 mise run gcs:grant_access
@@ -156,7 +158,7 @@ The test settings tasks use the following environment variables.
 Set them in your shell, deriving the recipient and identity from `~/.config/age/keys.txt`.
 
 ```sh
-export TEST_SETTINGS_GCS_URI="gs://$BUCKET_NAME/your-prefix"
+export TEST_SETTINGS_GCS_URI="gs://$TEST_SETTINGS_BUCKET_NAME/your-prefix"
 export TEST_SETTINGS_AGE_RECIPIENT="$(age-keygen -y "$HOME/.config/age/keys.txt")"
 export TEST_SETTINGS_AGE_IDENTITY="$(cat "$HOME/.config/age/keys.txt")"
 ```
@@ -314,7 +316,7 @@ gcloud storage ls --recursive "$TEST_SETTINGS_GCS_URI"
 A bucket administrator can also check the IAM policy.
 
 ```sh
-gcloud storage buckets get-iam-policy "gs://$BUCKET_NAME"
+gcloud storage buckets get-iam-policy "gs://$TEST_SETTINGS_BUCKET_NAME"
 ```
 
 ### Existing local files

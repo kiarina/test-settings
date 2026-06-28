@@ -14,13 +14,18 @@ require_command() {
     fi
 }
 
-bucket_name="${BUCKET_NAME:-}"
+project_id="${TEST_SETTINGS_PROJECT_ID:-}"
+bucket_name="${TEST_SETTINGS_BUCKET_NAME:-}"
 principal="${usage_principal:-${PRINCIPAL:-}}"
 role="${usage_role:-${ROLE:-roles/storage.objectUser}}"
 
+# Default the bucket name to "<project_id>-test-settings" when unset.
 if [ -z "$bucket_name" ]; then
-    echo "❌ Environment variable BUCKET_NAME is required." >&2
-    exit 1
+    if [ -z "$project_id" ]; then
+        echo "❌ A bucket name is required (set TEST_SETTINGS_BUCKET_NAME or TEST_SETTINGS_PROJECT_ID)." >&2
+        exit 1
+    fi
+    bucket_name="${project_id}-test-settings"
 fi
 
 if [ -z "$principal" ]; then
