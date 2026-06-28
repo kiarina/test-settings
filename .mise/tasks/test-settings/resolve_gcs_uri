@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Print the GCS URI prefix derived for this repository's test settings"
+#USAGE long_about "Print the GCS URI prefix derived for this repository's test settings.\n\nSee https://github.com/kiarina/test-settings for details."
 
 set -euo pipefail
 

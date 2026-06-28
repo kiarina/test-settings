@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Download and decrypt test settings from Google Cloud Storage"
+#USAGE long_about "Download and decrypt test settings from Google Cloud Storage.\n\nSee https://github.com/kiarina/test-settings for details."
 #USAGE flag "--force" help="Replace existing local test settings"
 #USAGE flag "--dry-run" help="Show remote files and local destinations without downloading"
 

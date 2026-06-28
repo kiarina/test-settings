@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Encrypt and upload test settings to Google Cloud Storage"
+#USAGE long_about "Encrypt and upload test settings to Google Cloud Storage.\n\nSee https://github.com/kiarina/test-settings for details."
 #USAGE flag "--dry-run" help="Show files and destinations without encrypting or uploading"
 #USAGE arg "<files>" var=#true help="Test settings files to encrypt and upload (e.g. .env test_settings.yaml)"
 
