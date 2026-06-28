@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #MISE description="Encrypt and upload test settings to Google Cloud Storage"
 #USAGE flag "--dry-run" help="Show files and destinations without encrypting or uploading"
+#USAGE arg "<files>" var=#true help="Test settings files to encrypt and upload (e.g. .env test_settings.yaml)"
 
 set -euo pipefail
 
@@ -54,29 +55,46 @@ if [ "$dry_run" = "false" ]; then
 fi
 
 repository_root="$(git rev-parse --show-toplevel)"
-cd "$repository_root"
 
-settings_files=()
-while IFS= read -r -d '' path; do
-    relative_path="${path#./}"
-    settings_files+=("$relative_path")
-done < <(
-    find . \
-        \( -path './.git' -o -path './.venv' -o -path './tests/assets' \) -prune -o \
-        -type f \( -name '.env' -o -name 'test_settings.yaml' \) -print0
-)
+input_files=()
+while IFS= read -r path; do
+    [ -n "$path" ] || continue
+    input_files+=("$path")
+done < <(printf '%s\n' ${usage_files:-})
 
-if [ "${#settings_files[@]}" -eq 0 ]; then
-    echo "❌ No .env or test_settings.yaml files found." >&2
+if [ "${#input_files[@]}" -eq 0 ]; then
+    echo "❌ No files specified. Pass one or more files, e.g. mise run test-settings:upload .env test_settings.yaml" >&2
     exit 1
 fi
 
-for relative_path in "${settings_files[@]}"; do
-    if ! git check-ignore -q -- "$relative_path"; then
+settings_files=()
+for input_path in "${input_files[@]}"; do
+    if [ ! -f "$input_path" ]; then
+        echo "❌ File not found: $input_path" >&2
+        exit 1
+    fi
+
+    absolute_path="$(cd "$(dirname "$input_path")" && pwd -P)/$(basename "$input_path")"
+
+    case "$absolute_path/" in
+        "$repository_root/"*) ;;
+        *)
+            echo "❌ File is outside the repository: $input_path" >&2
+            exit 1
+            ;;
+    esac
+
+    relative_path="${absolute_path#"$repository_root"/}"
+
+    if ! git -C "$repository_root" check-ignore -q -- "$relative_path"; then
         echo "❌ Refusing to upload a file that is not ignored by Git: $relative_path" >&2
         exit 1
     fi
+
+    settings_files+=("$relative_path")
 done
+
+cd "$repository_root"
 
 echo "🔐 Test settings selected for upload:"
 for relative_path in "${settings_files[@]}"; do
