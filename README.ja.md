@@ -160,6 +160,7 @@ mise run gcs:init_bucket
 ```
 
 task は `gs://$TEST_SETTINGS_BUCKET_NAME` を作成し、その設定を表示します。
+bucket が既に存在する場合は何もしません。
 Bucket の location は作成後に変更できません。
 soft delete は誤った上書きや削除からの復旧に利用できますが、保持中の object に storage cost が発生します。
 

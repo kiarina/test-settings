@@ -118,7 +118,7 @@ Create the bucket with uniform bucket-level access, public access prevention, an
 mise run gcs:init_bucket
 ```
 
-The task creates `gs://$TEST_SETTINGS_BUCKET_NAME` and prints its configuration. A bucket location cannot be changed after creation. Soft delete lets you recover from accidental overwrites or deletions but incurs storage cost for retained objects.
+The task creates `gs://$TEST_SETTINGS_BUCKET_NAME` and prints its configuration. If the bucket already exists, the task does nothing. A bucket location cannot be changed after creation. Soft delete lets you recover from accidental overwrites or deletions but incurs storage cost for retained objects.
 
 ## Grant access
 
