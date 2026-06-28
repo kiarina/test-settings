@@ -47,10 +47,9 @@ gcloud config get project
 | 名前 | デフォルト値 | 説明 |
 | --- | --- | --- |
 | `TEST_SETTINGS_PROJECT_ID` | （必須） | 対象とする Google Cloud project ID。 |
-| `TEST_SETTINGS_GCS_URI` | （必須） | test settings の保存先となる GCS の URI（例: `gs://your-bucket/path`）。upload / download / delete で使用します。 |
 | `TEST_SETTINGS_AGE_RECIPIENT` | （必須・upload 時） | 暗号化に使う age の recipient（公開鍵）。`test-settings:upload` で必要です。 |
 | `TEST_SETTINGS_AGE_IDENTITY` | （必須・download 時） | 復号に使う age の identity（秘密鍵）。`test-settings:download` で必要です。 |
-| `TEST_SETTINGS_BUCKET_NAME` | `${TEST_SETTINGS_PROJECT_ID}-test-settings` | `gcs:init_bucket` で作成する bucket 名。 |
+| `TEST_SETTINGS_BUCKET_NAME` | `${TEST_SETTINGS_PROJECT_ID}-test-settings` | test settings を保存する bucket 名。保存先は `gs://${TEST_SETTINGS_BUCKET_NAME}/{owner}/{repo}` となり、`{owner}/{repo}` は `origin` remote の GitHub repository から導出されます。`gcs:init_bucket` / upload / download / delete で使用します。 |
 | `TEST_SETTINGS_BUCKET_LOCATION` | gcloud の compute/region、なければ `asia-northeast1` | `gcs:init_bucket` で作成する bucket の location。 |
 | `TEST_SETTINGS_AGE_KEYS_PATH` | `$HOME/.config/age/keys.txt` | age 鍵ファイルのパス。`age:init` や Secret Manager 系 task で使用します。 |
 | `TEST_SETTINGS_AGE_KEYS_SECRET_NAME` | `test-settings-age-keys` | age 鍵を保存する Secret Manager の secret 名。 |
