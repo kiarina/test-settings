@@ -24,19 +24,6 @@ require_command() {
     fi
 }
 
-require_api() {
-    local api="$1"
-
-    if ! gcloud services list --enabled --project "$project_id" \
-        --filter="config.name=$api" --format="value(config.name)" 2>/dev/null \
-        | grep -q "^$api$"; then
-        echo "❌ Required Google Cloud API is not enabled: $api" >&2
-        echo "   Enable it with:" >&2
-        echo "     gcloud services enable $api --project $project_id" >&2
-        exit 1
-    fi
-}
-
 require_env "TEST_SETTINGS_PROJECT_ID"
 
 project_id="$TEST_SETTINGS_PROJECT_ID"
@@ -51,7 +38,6 @@ if [ "$dry_run" = "true" ]; then
 fi
 
 require_command "gcloud"
-require_api "secretmanager.googleapis.com"
 
 if ! gcloud secrets describe "$secret_name" --project "$project_id" --quiet >/dev/null 2>&1; then
     echo "ℹ️  Secret does not exist: projects/$project_id/secrets/$secret_name. Nothing to delete."
