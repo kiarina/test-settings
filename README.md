@@ -84,6 +84,12 @@ cp -r .mise/tasks/test-settings "$TARGET_PROJECT_DIR/.mise/tasks/"
 
 cd "$TARGET_PROJECT_DIR"
 
+# Append the setting to load .env to mise.toml
+printf '\n[env]\n_.file = ".env"\n' >> mise.toml
+
+# Append TEST_SETTINGS_PROJECT_ID to .env
+printf 'TEST_SETTINGS_PROJECT_ID=\n' >> .env
+
 # Specify the files you want to manage with test-settings and upload them
 mise run test-settings:upload .env test_settings.yaml --dry-run
 mise run test-settings:upload .env test_settings.yaml
