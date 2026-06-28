@@ -42,7 +42,7 @@ require_env "TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
 
 project_id="$TEST_SETTINGS_PROJECT_ID"
 secret_name="$TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
-key_file="$HOME/.config/age/keys.txt"
+key_file="${TEST_SETTINGS_AGE_KEYS_PATH:-$HOME/.config/age/keys.txt}"
 
 if [ ! -f "$key_file" ]; then
     echo "❌ age key not found: $key_file" >&2

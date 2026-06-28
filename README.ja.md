@@ -45,7 +45,7 @@ gcloud config get project
 ## Quick start
 
 ```sh
-# TODO: age 鍵の場所は環境変数で変更できるようにしたい
+export TEST_SETTINGS_AGE_KEYS_PATH="$HOME/.config/age/keys.txt"
 export TEST_SETTINGS_PROJECT_ID="your-google-cloud-project"
 # TODO: secret 名は、デフォルト値を設定するようにしたい
 export TEST_SETTINGS_AGE_KEYS_SECRET_NAME="test-settings-age-keys"
