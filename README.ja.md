@@ -47,7 +47,7 @@ gcloud config get project
 ```sh
 export TEST_SETTINGS_AGE_KEYS_PATH="$HOME/.config/age/keys.txt"
 export TEST_SETTINGS_PROJECT_ID="your-google-cloud-project"
-# TODO: secret 名は、デフォルト値を設定するようにしたい
+# Secret Manager の secret 名（省略時は test-settings-age-keys）
 export TEST_SETTINGS_AGE_KEYS_SECRET_NAME="test-settings-age-keys"
 
 mise run age:init  # age 鍵を生成する

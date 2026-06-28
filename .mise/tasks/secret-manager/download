@@ -40,10 +40,9 @@ require_api() {
 }
 
 require_env "TEST_SETTINGS_PROJECT_ID"
-require_env "TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
 
 project_id="$TEST_SETTINGS_PROJECT_ID"
-secret_name="$TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
+secret_name="${TEST_SETTINGS_AGE_KEYS_SECRET_NAME:-test-settings-age-keys}"
 key_file="${TEST_SETTINGS_AGE_KEYS_PATH:-$HOME/.config/age/keys.txt}"
 key_dir="$(dirname "$key_file")"
 

@@ -40,10 +40,9 @@ require_api() {
 }
 
 require_env "TEST_SETTINGS_PROJECT_ID"
-require_env "TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
 
 project_id="$TEST_SETTINGS_PROJECT_ID"
-secret_name="$TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
+secret_name="${TEST_SETTINGS_AGE_KEYS_SECRET_NAME:-test-settings-age-keys}"
 principal="${usage_principal:-${PRINCIPAL:-}}"
 role="${usage_role:-${ROLE:-roles/secretmanager.secretAccessor}}"
 
