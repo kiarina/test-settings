@@ -1,18 +1,25 @@
-.PHONY: age-init age-upload age-download gcs-init-bucket gcs-grant upload download
+.PHONY: age-init age-rotate sm-upload sm-download sm-delete gcs-init-bucket gcs-grant upload download
 #--------------------------------------------------
 age-init:
 	@mise run age:init
-age-upload:
-	@mise run age:upload
-age-download:
-	@mise run age:download
+age-rotate:
+	@mise run age:rotate
+#--------------------------------------------------
+sm-upload:
+	@mise run secret-manager:upload
+sm-download:
+	@mise run secret-manager:download
+sm-delete:
+	@mise run secret-manager:delete
 #--------------------------------------------------
 gcs-init-bucket:
 	@mise run gcs:init_bucket
-gcs-grant:
-	@mise run gcs:grant_access
 #--------------------------------------------------
+resolve_gcs_uri:
+	@mise run test-settings:resolve_gcs_uri
 upload:
-	@mise run test-settings:upload
+	@mise run test-settings:upload .env
 download:
 	@mise run test-settings:download
+delete:
+	@mise run test-settings:delete

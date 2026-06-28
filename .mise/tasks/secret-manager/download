@@ -8,31 +8,15 @@ set -euo pipefail
 force="${usage_force:-false}"
 dry_run="${usage_dry_run:-false}"
 
-require_env() {
-    local name="$1"
-
-    if [ -z "${!name:-}" ]; then
-        echo "❌ Environment variable $name is required." >&2
-        exit 1
-    fi
-}
-
-require_command() {
-    local name="$1"
-
-    if ! command -v "$name" >/dev/null 2>&1; then
-        echo "❌ Required command not found: $name" >&2
-        exit 1
-    fi
-}
-
-require_env "TEST_SETTINGS_PROJECT_ID"
-require_env "TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
+if [ -z "${TEST_SETTINGS_PROJECT_ID:-}" ]; then
+    echo "❌ Environment variable TEST_SETTINGS_PROJECT_ID is required." >&2
+    exit 1
+fi
 
 project_id="$TEST_SETTINGS_PROJECT_ID"
-secret_name="$TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
-key_dir="$HOME/.config/age"
-key_file="$key_dir/keys.txt"
+secret_name="${TEST_SETTINGS_AGE_KEYS_SECRET_NAME:-test-settings-age-keys}"
+key_file="${TEST_SETTINGS_AGE_KEYS_PATH:-$HOME/.config/test-settings/age/keys.txt}"
+key_dir="$(dirname "$key_file")"
 
 echo "🔓 Age key selected for download:"
 echo "   projects/$project_id/secrets/$secret_name -> $key_file"
@@ -53,7 +37,10 @@ if [ "$dry_run" = "true" ]; then
     exit 0
 fi
 
-require_command "gcloud"
+if ! command -v gcloud >/dev/null 2>&1; then
+    echo "❌ Required command not found: gcloud" >&2
+    exit 1
+fi
 
 mkdir -p "$key_dir"
 chmod 700 "$key_dir"
@@ -64,6 +51,7 @@ trap 'rm -f "$temporary_path"' EXIT
 if ! gcloud secrets versions access latest \
     --secret "$secret_name" \
     --project "$project_id" \
+    --quiet \
     >"$temporary_path"; then
     echo "❌ Failed to access projects/$project_id/secrets/$secret_name." >&2
     exit 1

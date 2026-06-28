@@ -1,35 +1,34 @@
 #!/usr/bin/env bash
 #MISE description="Grant a principal object access to the test settings bucket"
 #USAGE flag "--role <role>" help="IAM role to grant (default: roles/storage.objectUser)"
-#USAGE arg "[principal]" help="Principal to grant (defaults to \$PRINCIPAL), e.g. user:dev@example.com"
+#USAGE arg "[principal]" help="Principal to grant (defaults to $PRINCIPAL), e.g. user:dev@example.com or serviceAccount:svc@project.iam.gserviceaccount.com"
 
 set -euo pipefail
 
-require_command() {
-    local name="$1"
-
-    if ! command -v "$name" >/dev/null 2>&1; then
-        echo "❌ Required command not found: $name" >&2
-        exit 1
-    fi
-}
-
-bucket_name="${BUCKET_NAME:-}"
+project_id="${TEST_SETTINGS_PROJECT_ID:-}"
+bucket_name="${TEST_SETTINGS_BUCKET_NAME:-}"
 principal="${usage_principal:-${PRINCIPAL:-}}"
 role="${usage_role:-${ROLE:-roles/storage.objectUser}}"
 
+# Default the bucket name to "<project_id>-test-settings" when unset.
 if [ -z "$bucket_name" ]; then
-    echo "❌ Environment variable BUCKET_NAME is required." >&2
-    exit 1
+    if [ -z "$project_id" ]; then
+        echo "❌ A bucket name is required (set TEST_SETTINGS_BUCKET_NAME or TEST_SETTINGS_PROJECT_ID)." >&2
+        exit 1
+    fi
+    bucket_name="${project_id}-test-settings"
 fi
 
 if [ -z "$principal" ]; then
     echo "❌ A principal is required (pass an argument or set PRINCIPAL)." >&2
-    echo "   Example: user:developer@example.com or group:developers@example.com" >&2
+    echo "   Example: user:developer@example.com, group:developers@example.com, or serviceAccount:svc@project.iam.gserviceaccount.com" >&2
     exit 1
 fi
 
-require_command "gcloud"
+if ! command -v gcloud >/dev/null 2>&1; then
+    echo "❌ Required command not found: gcloud" >&2
+    exit 1
+fi
 
 echo "🔑 Granting bucket access:"
 echo "   Bucket:    gs://$bucket_name"

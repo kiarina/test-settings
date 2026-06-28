@@ -1,21 +1,15 @@
 #!/usr/bin/env bash
-#MISE description="Create a new age key at ~/.config/age/keys.txt"
+#MISE description="Create a new age key (default ~/.config/test-settings/age/keys.txt)"
 
 set -euo pipefail
 
-require_command() {
-    local name="$1"
+if ! command -v age-keygen >/dev/null 2>&1; then
+    echo "❌ Required command not found: age-keygen" >&2
+    exit 1
+fi
 
-    if ! command -v "$name" >/dev/null 2>&1; then
-        echo "❌ Required command not found: $name" >&2
-        exit 1
-    fi
-}
-
-require_command "age-keygen"
-
-key_dir="$HOME/.config/age"
-key_file="$key_dir/keys.txt"
+key_file="${TEST_SETTINGS_AGE_KEYS_PATH:-$HOME/.config/test-settings/age/keys.txt}"
+key_dir="$(dirname "$key_file")"
 
 if [ -e "$key_file" ] || [ -L "$key_file" ]; then
     echo "❌ An age key already exists: $key_file" >&2

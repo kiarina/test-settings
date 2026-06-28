@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+#MISE description="Delete the age key secret from Google Cloud Secret Manager"
+#USAGE flag "--dry-run" help="Show the target secret without deleting"
+
+set -euo pipefail
+
+dry_run="${usage_dry_run:-false}"
+
+if [ -z "${TEST_SETTINGS_PROJECT_ID:-}" ]; then
+    echo "❌ Environment variable TEST_SETTINGS_PROJECT_ID is required." >&2
+    exit 1
+fi
+
+project_id="$TEST_SETTINGS_PROJECT_ID"
+secret_name="${TEST_SETTINGS_AGE_KEYS_SECRET_NAME:-test-settings-age-keys}"
+
+echo "🗑️  Secret selected for deletion:"
+echo "   projects/$project_id/secrets/$secret_name"
+
+if [ "$dry_run" = "true" ]; then
+    echo "✅ Dry run completed. No secret was deleted."
+    exit 0
+fi
+
+if ! command -v gcloud >/dev/null 2>&1; then
+    echo "❌ Required command not found: gcloud" >&2
+    exit 1
+fi
+
+if ! gcloud secrets describe "$secret_name" --project "$project_id" --quiet >/dev/null 2>&1; then
+    echo "ℹ️  Secret does not exist: projects/$project_id/secrets/$secret_name. Nothing to delete."
+    exit 0
+fi
+
+gcloud secrets delete "$secret_name" \
+    --project "$project_id" \
+    --quiet
+
+echo "✅ Deleted projects/$project_id/secrets/$secret_name."
