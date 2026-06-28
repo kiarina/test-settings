@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+#MISE description="Grant a principal accessor access to the age key secret"
+#USAGE flag "--role <role>" help="IAM role to grant (default: roles/secretmanager.secretAccessor)"
+#USAGE flag "--dry-run" help="Show the target secret and binding without granting"
+#USAGE arg "[principal]" help="Principal to grant (defaults to $PRINCIPAL), e.g. user:dev@example.com"
+
+set -euo pipefail
+
+dry_run="${usage_dry_run:-false}"
+
+require_env() {
+    local name="$1"
+
+    if [ -z "${!name:-}" ]; then
+        echo "❌ Environment variable $name is required." >&2
+        exit 1
+    fi
+}
+
+require_command() {
+    local name="$1"
+
+    if ! command -v "$name" >/dev/null 2>&1; then
+        echo "❌ Required command not found: $name" >&2
+        exit 1
+    fi
+}
+
+require_api() {
+    local api="$1"
+
+    if ! gcloud services list --enabled --project "$project_id" \
+        --filter="config.name=$api" --format="value(config.name)" 2>/dev/null \
+        | grep -q "^$api$"; then
+        echo "❌ Required Google Cloud API is not enabled: $api" >&2
+        echo "   Enable it with:" >&2
+        echo "     gcloud services enable $api --project $project_id" >&2
+        exit 1
+    fi
+}
+
+require_env "TEST_SETTINGS_PROJECT_ID"
+require_env "TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
+
+project_id="$TEST_SETTINGS_PROJECT_ID"
+secret_name="$TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
+principal="${usage_principal:-${PRINCIPAL:-}}"
+role="${usage_role:-${ROLE:-roles/secretmanager.secretAccessor}}"
+
+if [ -z "$principal" ]; then
+    echo "❌ A principal is required (pass an argument or set PRINCIPAL)." >&2
+    echo "   Example: user:developer@example.com or group:developers@example.com" >&2
+    exit 1
+fi
+
+echo "🔑 Granting age key secret access:"
+echo "   Secret:    projects/$project_id/secrets/$secret_name"
+echo "   Principal: $principal"
+echo "   Role:      $role"
+echo "⚠️  This grants the ability to read the age private key, which can decrypt"
+echo "   every test settings file. Grant it only to trusted principals."
+
+if [ "$dry_run" = "true" ]; then
+    echo "✅ Dry run completed. No IAM policy was changed."
+    exit 0
+fi
+
+require_command "gcloud"
+require_api "secretmanager.googleapis.com"
+
+if ! gcloud secrets describe "$secret_name" --project "$project_id" --quiet >/dev/null 2>&1; then
+    echo "❌ Secret does not exist: projects/$project_id/secrets/$secret_name." >&2
+    echo "   Run 'mise run secret-manager:upload' first." >&2
+    exit 1
+fi
+
+gcloud secrets add-iam-policy-binding "$secret_name" \
+    --project "$project_id" \
+    --member="$principal" \
+    --role="$role" \
+    --quiet
+
+echo "✅ Granted $role to $principal. Current IAM policy:"
+gcloud secrets get-iam-policy "$secret_name" --project "$project_id"
