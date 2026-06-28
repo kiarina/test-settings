@@ -2,7 +2,7 @@
 #MISE description="Encrypt and upload test settings to Google Cloud Storage"
 #USAGE long_about "Encrypt and upload test settings to Google Cloud Storage.\n\nSee https://github.com/kiarina/test-settings for details."
 #USAGE flag "--dry-run" help="Show files and destinations without encrypting or uploading"
-#USAGE arg "<files>" var=#true help="Test settings files to encrypt and upload (e.g. .env test_settings.yaml)"
+#USAGE arg "<names>" var=#true help="File names to search for across the repository and upload (e.g. .env test_settings.yaml)"
 
 set -euo pipefail
 
@@ -29,35 +29,32 @@ fi
 
 repository_root="$(git rev-parse --show-toplevel)"
 
-input_files=()
-while IFS= read -r path; do
-    [ -n "$path" ] || continue
-    input_files+=("$path")
-done < <(printf '%s\n' ${usage_files:-})
+names=()
+while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    names+=("$name")
+done < <(printf '%s\n' ${usage_names:-})
 
-if [ "${#input_files[@]}" -eq 0 ]; then
-    echo "❌ No files specified. Pass one or more files, e.g. mise run test-settings:upload .env test_settings.yaml" >&2
+if [ "${#names[@]}" -eq 0 ]; then
+    echo "❌ No file names specified. Pass one or more names, e.g. mise run test-settings:upload .env test_settings.yaml" >&2
     exit 1
 fi
 
-settings_files=()
-for input_path in "${input_files[@]}"; do
-    if [ ! -f "$input_path" ]; then
-        echo "❌ File not found: $input_path" >&2
-        exit 1
+cd "$repository_root"
+
+# Build the find name expression from the requested names so that each name is
+# searched for across the whole repository (e.g. packages/*/​.env).
+find_name_expr=()
+for name in "${names[@]}"; do
+    if [ "${#find_name_expr[@]}" -gt 0 ]; then
+        find_name_expr+=(-o)
     fi
+    find_name_expr+=(-name "$name")
+done
 
-    absolute_path="$(cd "$(dirname "$input_path")" && pwd -P)/$(basename "$input_path")"
-
-    case "$absolute_path/" in
-        "$repository_root/"*) ;;
-        *)
-            echo "❌ File is outside the repository: $input_path" >&2
-            exit 1
-            ;;
-    esac
-
-    relative_path="${absolute_path#"$repository_root"/}"
+settings_files=()
+while IFS= read -r -d '' path; do
+    relative_path="${path#./}"
 
     if ! git -C "$repository_root" check-ignore -q -- "$relative_path"; then
         echo "❌ Refusing to upload a file that is not ignored by Git: $relative_path" >&2
@@ -65,9 +62,16 @@ for input_path in "${input_files[@]}"; do
     fi
 
     settings_files+=("$relative_path")
-done
+done < <(
+    find . \
+        \( -path './.git' -o -path './.venv' -o -path './tests/assets' \) -prune -o \
+        -type f \( "${find_name_expr[@]}" \) -print0
+)
 
-cd "$repository_root"
+if [ "${#settings_files[@]}" -eq 0 ]; then
+    echo "❌ No files named ${names[*]} found in the repository." >&2
+    exit 1
+fi
 
 echo "🔐 Test settings selected for upload:"
 for relative_path in "${settings_files[@]}"; do
