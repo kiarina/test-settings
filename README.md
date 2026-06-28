@@ -11,18 +11,19 @@ The tasks encrypt these files with [age](https://age-encryption.org/) and store 
 | Task | Description |
 | --- | --- |
 | `age:init` | Create a new age key at `~/.config/age/keys.txt` |
-| `age:upload` | Back up the age key to Google Cloud Secret Manager |
-| `age:download` | Restore the age key from Google Cloud Secret Manager |
+| `secret-manager:upload` | Back up the age key to Google Cloud Secret Manager |
+| `secret-manager:download` | Restore the age key from Google Cloud Secret Manager |
+| `secret-manager:delete` | Delete the age key secret from Google Cloud Secret Manager |
 | `gcs:init_bucket` | Create a private Cloud Storage bucket for test settings |
 | `gcs:grant_access` | Grant a principal object access to the bucket |
 | `test-settings:upload` | Encrypt and upload `.env` / `test_settings.yaml` |
 | `test-settings:download` | Download and decrypt `.env` / `test_settings.yaml` |
 
-`age:*` and `gcs:*` are one-time administrative helpers. `test-settings:upload` and `test-settings:download` operate on the files inside your project repository.
+`age:*`, `secret-manager:*`, and `gcs:*` are one-time administrative helpers. `test-settings:upload` and `test-settings:download` operate on the files inside your project repository.
 
 ## Install the tasks
 
-Copy the task scripts you need from [`.mise/tasks/`](.mise/tasks/) into your project's `.mise/tasks/` directory, keeping the same subdirectory layout. `mise` then exposes them as `age:*`, `gcs:*`, and `test-settings:*`.
+Copy the task scripts you need from [`.mise/tasks/`](.mise/tasks/) into your project's `.mise/tasks/` directory, keeping the same subdirectory layout. `mise` then exposes them as `age:*`, `secret-manager:*`, `gcs:*`, and `test-settings:*`.
 
 The `Makefile` in this repository provides short aliases (`make upload`, `make download`, `make age-init`, and so on) if you prefer.
 
@@ -70,27 +71,34 @@ export TEST_SETTINGS_PROJECT_ID="your-google-cloud-project"
 export TEST_SETTINGS_AGE_KEYS_SECRET_NAME="test-settings-age-keys"
 ```
 
-Preview, then back up the key. The task creates the secret on first use and adds a new version each time.
+Preview, then back up the key. The task creates the secret on first use and adds a new version each time. After uploading, it destroys every older version of the secret so you only pay for the single active version.
 
 ```sh
-mise run age:upload --dry-run
-mise run age:upload
+mise run secret-manager:upload --dry-run
+mise run secret-manager:upload
 ```
 
 On another machine, restore the key from Secret Manager.
 
 ```sh
-mise run age:download --dry-run
-mise run age:download
+mise run secret-manager:download --dry-run
+mise run secret-manager:download
 ```
 
-`age:download` refuses to replace an existing local key. After reviewing the dry run, use `--force` to replace it intentionally.
+`secret-manager:download` refuses to replace an existing local key. After reviewing the dry run, use `--force` to replace it intentionally.
 
 ```sh
-mise run age:download --force
+mise run secret-manager:download --force
 ```
 
 The restored key is placed atomically and its permissions are set to `0600`.
+
+To remove the backup entirely, delete the secret. This destroys every version and cannot be undone, so preview it first.
+
+```sh
+mise run secret-manager:delete --dry-run
+mise run secret-manager:delete
+```
 
 ## Create a Cloud Storage bucket
 
@@ -199,7 +207,7 @@ In a new environment:
 
 1. Clone the repository and run the normal development setup
 2. Install and authenticate the Google Cloud CLI
-3. Restore the age key with `mise run age:download`
+3. Restore the age key with `mise run secret-manager:download`
 4. Set the GCS URI and age environment variables
 
 Confirm access.
@@ -266,7 +274,7 @@ To rotate the key:
 3. Set `TEST_SETTINGS_AGE_RECIPIENT` to the new recipient
 4. Upload all settings files again
 5. Restore the new identity in another environment and confirm download and decryption
-6. Distribute the new identity through an approved secret channel (`age:upload` / `age:download`)
+6. Distribute the new identity through an approved secret channel (`secret-manager:upload` / `secret-manager:download`)
 7. Retire the old identity only after re-encrypting and verifying all remote objects
 
 If an upload fails partway through, objects encrypted with different recipients may coexist. Do not retire the previous identity until a complete upload and a download in another environment succeed.

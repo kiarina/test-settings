@@ -1,11 +1,14 @@
-.PHONY: age-init age-upload age-download gcs-init-bucket gcs-grant upload download
+.PHONY: age-init sm-upload sm-download sm-delete gcs-init-bucket gcs-grant upload download
 #--------------------------------------------------
 age-init:
 	@mise run age:init
-age-upload:
-	@mise run age:upload
-age-download:
-	@mise run age:download
+#--------------------------------------------------
+sm-upload:
+	@mise run secret-manager:upload
+sm-download:
+	@mise run secret-manager:download
+sm-delete:
+	@mise run secret-manager:delete
 #--------------------------------------------------
 gcs-init-bucket:
 	@mise run gcs:init_bucket

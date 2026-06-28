@@ -26,6 +26,19 @@ require_command() {
     fi
 }
 
+require_api() {
+    local api="$1"
+
+    if ! gcloud services list --enabled --project "$project_id" \
+        --filter="config.name=$api" --format="value(config.name)" 2>/dev/null \
+        | grep -q "^$api$"; then
+        echo "❌ Required Google Cloud API is not enabled: $api" >&2
+        echo "   Enable it with:" >&2
+        echo "     gcloud services enable $api --project $project_id" >&2
+        exit 1
+    fi
+}
+
 require_env "TEST_SETTINGS_PROJECT_ID"
 require_env "TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
 
@@ -54,6 +67,7 @@ if [ "$dry_run" = "true" ]; then
 fi
 
 require_command "gcloud"
+require_api "secretmanager.googleapis.com"
 
 mkdir -p "$key_dir"
 chmod 700 "$key_dir"
@@ -64,6 +78,7 @@ trap 'rm -f "$temporary_path"' EXIT
 if ! gcloud secrets versions access latest \
     --secret "$secret_name" \
     --project "$project_id" \
+    --quiet \
     >"$temporary_path"; then
     echo "❌ Failed to access projects/$project_id/secrets/$secret_name." >&2
     exit 1

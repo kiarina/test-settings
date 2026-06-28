@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #MISE description="Grant a principal object access to the test settings bucket"
 #USAGE flag "--role <role>" help="IAM role to grant (default: roles/storage.objectUser)"
-#USAGE arg "[principal]" help="Principal to grant (defaults to \$PRINCIPAL), e.g. user:dev@example.com"
+#USAGE arg "[principal]" help="Principal to grant (defaults to $PRINCIPAL), e.g. user:dev@example.com"
 
 set -euo pipefail
 

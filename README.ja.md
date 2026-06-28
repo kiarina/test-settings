@@ -2,36 +2,21 @@
 
 [English](README.md) | 日本語
 
-このリポジトリは、[pydantic-settings-manager](https://github.com/kiarina/pydantic-settings-manager) を使う Python プロジェクトの、
-gitignore されたテスト用の `.env` と `test_settings.yaml` を安全に保管し、
-複数のマシンで共有する [mise Tasks](https://mise.jdx.dev/tasks/) を提供します。
+## Summary
 
-これらの task は対象ファイルを [age](https://age-encryption.org/) で暗号化し、
-暗号化済みファイルだけを private な Google Cloud Storage bucket に保存します。
-age 鍵自体は Google Cloud Secret Manager に backup され、別のマシンで復元できます。
+このリポジトリは、プロジェクト内の gitignore されたファイルを安全に複数のマシンで共有する手順を提供します。
 
-## mise Tasks
+> [!NOTE]
+> モチベーションは、極力、共有する数やサイズが増えても、コストを抑えることです。
+> コストが気にならない場合は、Google Cloud Secret Manager に直接保存する方が簡単です。
 
-| Task | Description |
-| --- | --- |
-| `age:init` | `~/.config/age/keys.txt` に新しい age 鍵を作成する |
-| `age:upload` | age 鍵を Google Cloud Secret Manager に backup する |
-| `age:download` | age 鍵を Google Cloud Secret Manager から復元する |
-| `gcs:init_bucket` | test settings 用の private な Cloud Storage bucket を作成する |
-| `gcs:grant_access` | principal に bucket の object アクセスを付与する |
-| `test-settings:upload` | `.env` / `test_settings.yaml` を暗号化して upload する |
-| `test-settings:download` | `.env` / `test_settings.yaml` を download して復号する |
+## Design
 
-`age:*` と `gcs:*` は一度だけ実行する管理用の helper です。
-`test-settings:upload` と `test-settings:download` はプロジェクト repository 内のファイルを対象に動作します。
-
-## Install the tasks
-
-必要な task script を [`.mise/tasks/`](.mise/tasks/) から、
-同じ subdirectory 構成を保ったまま自分のプロジェクトの `.mise/tasks/` directory にコピーします。
-`mise` はそれらを `age:*`, `gcs:*`, `test-settings:*` として認識します。
-
-このリポジトリの `Makefile` には短い alias(`make upload`, `make download`, `make age-init` など)も用意されています。
+- 対象ファイルを [age](https://age-encryption.org/) で暗号化
+- 暗号化済みファイルを、private な [Google Cloud Storage](https://cloud.google.com/storage) bucket に upload
+- age 鍵を [Google Cloud Secret Manager](https://cloud.google.com/secret-manager) に backup し、別のマシンで復元
+- 暗号化済みファイルを、別のマシンで download して復号
+- すべての操作を [mise](https://mise.jdx.dev/) の [Tasks](https://mise.jdx.dev/tasks/) として提供
 
 ## Prerequisites
 
@@ -48,13 +33,56 @@ bucket を作成する操作者には bucket の作成と IAM policy の管理�
 
 ```sh
 gcloud auth login
-gcloud config set project PROJECT_ID
+gcloud config set project $PROJECT_ID
 gcloud auth list
 gcloud config get project
 ```
 
-Application Default Credentials は必要ありません。
-task は gcloud CLI が管理する認証情報を使用します。
+> [!NOTE]
+> Application Default Credentials は必要ありません。
+> task は gcloud CLI が管理する認証情報を使用します。
+
+## Quick start
+
+```sh
+# TODO: age 鍵の場所は環境変数で変更できるようにしたい
+export TEST_SETTINGS_PROJECT_ID="your-google-cloud-project"
+# TODO: secret 名は、デフォルト値を設定するようにしたい
+export TEST_SETTINGS_AGE_KEYS_SECRET_NAME="test-settings-age-keys"
+
+# age 鍵を生成する
+mise run age:init
+
+# age 鍵を Secret Manager に upload
+mise run secret-manager:upload --dry-run
+mise run secret-manager:upload
+
+```
+
+
+## mise Tasks
+
+| Task | Description |
+| --- | --- |
+| `age:init` | `~/.config/age/keys.txt` に新しい age 鍵を作成する |
+| `secret-manager:upload` | age 鍵を Google Cloud Secret Manager に backup する |
+| `secret-manager:download` | age 鍵を Google Cloud Secret Manager から復元する |
+| `secret-manager:delete` | age 鍵の secret を Google Cloud Secret Manager から削除する |
+| `gcs:init_bucket` | test settings 用の private な Cloud Storage bucket を作成する |
+| `gcs:grant_access` | principal に bucket の object アクセスを付与する |
+| `test-settings:upload` | `.env` / `test_settings.yaml` を暗号化して upload する |
+| `test-settings:download` | `.env` / `test_settings.yaml` を download して復号する |
+
+`age:*`, `secret-manager:*`, `gcs:*` は一度だけ実行する管理用の helper です。
+`test-settings:upload` と `test-settings:download` はプロジェクト repository 内のファイルを対象に動作します。
+
+## Install the tasks
+
+必要な task script を [`.mise/tasks/`](.mise/tasks/) から、
+同じ subdirectory 構成を保ったまま自分のプロジェクトの `.mise/tasks/` directory にコピーします。
+`mise` はそれらを `age:*`, `secret-manager:*`, `gcs:*`, `test-settings:*` として認識します。
+
+このリポジトリの `Makefile` には短い alias(`make upload`, `make download`, `make age-init` など)も用意されています。
 
 ## Create an age key
 
@@ -84,27 +112,36 @@ export TEST_SETTINGS_AGE_KEYS_SECRET_NAME="test-settings-age-keys"
 
 preview してから鍵を backup します。
 task は初回に secret を作成し、以降は実行ごとに新しい version を追加します。
+upload 後は、有効な version 1 つ分のみの課金で済むよう、過去の version をすべて破棄します。
 
 ```sh
-mise run age:upload --dry-run
-mise run age:upload
+mise run secret-manager:upload --dry-run
+mise run secret-manager:upload
 ```
 
 別のマシンでは、Secret Manager から鍵を復元します。
 
 ```sh
-mise run age:download --dry-run
-mise run age:download
+mise run secret-manager:download --dry-run
+mise run secret-manager:download
 ```
 
-`age:download` は既存の local 鍵の置換を拒否します。
+`secret-manager:download` は既存の local 鍵の置換を拒否します。
 dry run を確認した後、意図して置換する場合は `--force` を使用します。
 
 ```sh
-mise run age:download --force
+mise run secret-manager:download --force
 ```
 
 復元した鍵はアトミックに配置され、権限は `0600` に設定されます。
+
+backup 自体を削除するには、secret を削除します。
+すべての version を破棄し元に戻せないため、先に preview してください。
+
+```sh
+mise run secret-manager:delete --dry-run
+mise run secret-manager:delete
+```
 
 ## Create a Cloud Storage bucket
 
@@ -222,7 +259,7 @@ upload task は次のように動作します。
 
 1. Repository を clone して通常の開発 setup を実行する
 2. Google Cloud CLI をインストールして認証する
-3. `mise run age:download` で age 鍵を復元する
+3. `mise run secret-manager:download` で age 鍵を復元する
 4. GCS URI と age の環境変数を設定する
 
 Access を確認します。
@@ -292,7 +329,7 @@ gcloud storage rm \
 3. `TEST_SETTINGS_AGE_RECIPIENT` に新しい recipient を設定する
 4. すべての settings file を再度 upload する
 5. 別の環境に新しい identity を復元し、download と復号を確認する
-6. 承認された secret channel を通じて新しい identity を配布する(`age:upload` / `age:download`)
+6. 承認された secret channel を通じて新しい identity を配布する(`secret-manager:upload` / `secret-manager:download`)
 7. すべての remote object の再暗号化と検証が完了してから古い identity を廃止する
 
 Upload が途中で失敗すると、異なる recipient で暗号化された object が混在する可能性があります。

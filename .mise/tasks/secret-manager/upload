@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+#MISE description="Back up the age key to Google Cloud Secret Manager"
+#USAGE flag "--dry-run" help="Show the target secret without uploading"
+
+set -euo pipefail
+
+dry_run="${usage_dry_run:-false}"
+
+require_env() {
+    local name="$1"
+
+    if [ -z "${!name:-}" ]; then
+        echo "❌ Environment variable $name is required." >&2
+        exit 1
+    fi
+}
+
+require_command() {
+    local name="$1"
+
+    if ! command -v "$name" >/dev/null 2>&1; then
+        echo "❌ Required command not found: $name" >&2
+        exit 1
+    fi
+}
+
+require_api() {
+    local api="$1"
+
+    if ! gcloud services list --enabled --project "$project_id" \
+        --filter="config.name=$api" --format="value(config.name)" 2>/dev/null \
+        | grep -q "^$api$"; then
+        echo "❌ Required Google Cloud API is not enabled: $api" >&2
+        echo "   Enable it with:" >&2
+        echo "     gcloud services enable $api --project $project_id" >&2
+        exit 1
+    fi
+}
+
+require_env "TEST_SETTINGS_PROJECT_ID"
+require_env "TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
+
+project_id="$TEST_SETTINGS_PROJECT_ID"
+secret_name="$TEST_SETTINGS_AGE_KEYS_SECRET_NAME"
+key_file="$HOME/.config/age/keys.txt"
+
+if [ ! -f "$key_file" ]; then
+    echo "❌ age key not found: $key_file" >&2
+    echo "   Run 'mise run age:init' first." >&2
+    exit 1
+fi
+
+echo "🔐 Age key selected for upload:"
+echo "   $key_file -> projects/$project_id/secrets/$secret_name"
+
+if [ "$dry_run" = "true" ]; then
+    echo "   Older versions of the secret would be destroyed after upload."
+    echo "✅ Dry run completed. No secret was created or updated."
+    exit 0
+fi
+
+require_command "gcloud"
+require_api "secretmanager.googleapis.com"
+
+if ! gcloud secrets describe "$secret_name" --project "$project_id" --quiet >/dev/null 2>&1; then
+    echo "Creating secret $secret_name..."
+    gcloud secrets create "$secret_name" \
+        --project "$project_id" \
+        --replication-policy=automatic \
+        --quiet
+fi
+
+new_version="$(gcloud secrets versions add "$secret_name" \
+    --project "$project_id" \
+    --data-file="$key_file" \
+    --quiet \
+    --format="value(name)")"
+new_version="${new_version##*/}"
+
+echo "✅ Uploaded the age key as version $new_version of projects/$project_id/secrets/$secret_name."
+
+# Destroy every older non-destroyed version to avoid paying for unused
+# active secret versions.
+old_versions="$(gcloud secrets versions list "$secret_name" \
+    --project "$project_id" \
+    --filter="state!=DESTROYED" \
+    --format="value(name)")"
+
+for version in $old_versions; do
+    if [ "$version" = "$new_version" ]; then
+        continue
+    fi
+
+    echo "🗑️  Destroying old version $version..."
+    gcloud secrets versions destroy "$version" \
+        --secret "$secret_name" \
+        --project "$project_id" \
+        --quiet
+done
