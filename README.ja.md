@@ -87,6 +87,13 @@ cd "$TARGET_PROJECT_DIR"
 # test-settings で管理したいファイルを指定して upload する
 mise run test-settings:upload .env test_settings.yaml --dry-run
 mise run test-settings:upload .env test_settings.yaml
+# 対象のファイルは下記のように再帰的に検索されます:
+# ${TARGET_PROJECT_DIR}/
+#   .env
+#   test_settings.yaml
+#   hoge/fuga/
+#     .env
+#     test_settings.yaml
 
 # GCS 上の暗号化済みファイルを download して復号する
 mise run test-settings:download --dry-run

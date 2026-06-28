@@ -87,6 +87,13 @@ cd "$TARGET_PROJECT_DIR"
 # Specify the files you want to manage with test-settings and upload them
 mise run test-settings:upload .env test_settings.yaml --dry-run
 mise run test-settings:upload .env test_settings.yaml
+# The target files are searched recursively, as shown below:
+# ${TARGET_PROJECT_DIR}/
+#   .env
+#   test_settings.yaml
+#   hoge/fuga/
+#     .env
+#     test_settings.yaml
 
 # Download and decrypt the encrypted files from GCS
 mise run test-settings:download --dry-run
