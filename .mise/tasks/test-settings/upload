@@ -7,15 +7,6 @@ set -euo pipefail
 
 dry_run="${usage_dry_run:-false}"
 
-require_env() {
-    local name="$1"
-
-    if [ -z "${!name:-}" ]; then
-        echo "❌ Environment variable $name is required." >&2
-        exit 1
-    fi
-}
-
 require_command() {
     local name="$1"
 
@@ -61,14 +52,21 @@ resolve_gcs_uri() {
     gcs_uri="gs://${bucket_name%/}/${owner_repo}"
 }
 
-require_env "TEST_SETTINGS_AGE_RECIPIENT"
-
 resolve_gcs_uri
-recipient="$TEST_SETTINGS_AGE_RECIPIENT"
 
 if [ "$dry_run" = "false" ]; then
     require_command "age"
+    require_command "age-keygen"
     require_command "gcloud"
+
+    key_file="${TEST_SETTINGS_AGE_KEYS_PATH:-$HOME/.config/age/keys.txt}"
+    if [ ! -f "$key_file" ]; then
+        echo "❌ age key not found: $key_file" >&2
+        echo "   Run 'mise run age:init' first." >&2
+        exit 1
+    fi
+
+    recipient="$(age-keygen -y "$key_file")"
 fi
 
 repository_root="$(git rev-parse --show-toplevel)"

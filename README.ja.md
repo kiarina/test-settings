@@ -47,15 +47,14 @@ gcloud config get project
 | 名前 | デフォルト値 | 説明 |
 | --- | --- | --- |
 | `TEST_SETTINGS_PROJECT_ID` | （必須） | 対象とする Google Cloud project ID。 |
-| `TEST_SETTINGS_AGE_RECIPIENT` | （必須・upload 時） | 暗号化に使う age の recipient（公開鍵）。`test-settings:upload` で必要です。 |
-| `TEST_SETTINGS_AGE_IDENTITY` | （必須・download 時） | 復号に使う age の identity（秘密鍵）。`test-settings:download` で必要です。 |
 | `TEST_SETTINGS_BUCKET_NAME` | `${TEST_SETTINGS_PROJECT_ID}-test-settings` | test settings を保存する bucket 名。保存先は `gs://${TEST_SETTINGS_BUCKET_NAME}/{owner}/{repo}` となり、`{owner}/{repo}` は `origin` remote の GitHub repository から導出されます。`gcs:init_bucket` / upload / download / delete で使用します。 |
 | `TEST_SETTINGS_BUCKET_LOCATION` | gcloud の compute/region、なければ `asia-northeast1` | `gcs:init_bucket` で作成する bucket の location。 |
-| `TEST_SETTINGS_AGE_KEYS_PATH` | `$HOME/.config/age/keys.txt` | age 鍵ファイルのパス。`age:init` や Secret Manager 系 task で使用します。 |
+| `TEST_SETTINGS_AGE_KEYS_PATH` | `$HOME/.config/age/keys.txt` | age 鍵ファイルのパス。暗号化用の recipient（公開鍵）と復号用の identity（秘密鍵）はこのファイルから導出します。`age:init` / `test-settings:upload` / `test-settings:download` / Secret Manager 系 task で使用します。 |
 | `TEST_SETTINGS_AGE_KEYS_SECRET_NAME` | `test-settings-age-keys` | age 鍵を保存する Secret Manager の secret 名。 |
 
 ## Quick start
 
+### Setup
 ```sh
 export TEST_SETTINGS_PROJECT_ID="your-google-cloud-project"
 export TEST_SETTINGS_AGE_KEYS_PATH="$HOME/.config/age/keys.txt"
@@ -67,13 +66,21 @@ mise run secret-manager:upload --dry-run
 mise run secret-manager:upload  # age 鍵を Secret Manager に upload
 
 mise run gcs:init_bucket  # GCS private bucket を作成する
+```
+
+### Upload / Download / Delete
+```sh
+TARGET_PROJECT_DIR="/path/to/your/project"
+cp -r .mise/tasks/test-settings "$TARGET_PROJECT_DIR/.mise/tasks/"
+cd "$TARGET_PROJECT_DIR"
 
 mise run test-settings:upload .env test_settings.yaml --dry-run
-mise run test-settings:upload .env test_settings.yaml
+mise run test-settings:upload .env test_settings.yaml  # 指定したファイル名を再帰的に検索・暗号化して GCS に upload する
 
 mise run test-settings:download --dry-run
-mise run test-settings:download --force
+mise run test-settings:download          # GCS 上の暗号化済みファイルを download して復号する
+mise run test-settings:download --force  # 既存ファイルがあっても上書きする
 
 mise run test-settings:delete --dry-run
-mise run test-settings:delete  # アップロード先の親ディレクトリごと GCS 上のファイルを全削除
+mise run test-settings:delete  # GCS 上の暗号化済みファイルを削除する
 ```

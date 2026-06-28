@@ -8,15 +8,6 @@ set -euo pipefail
 force="${usage_force:-false}"
 dry_run="${usage_dry_run:-false}"
 
-require_env() {
-    local name="$1"
-
-    if [ -z "${!name:-}" ]; then
-        echo "❌ Environment variable $name is required." >&2
-        exit 1
-    fi
-}
-
 require_command() {
     local name="$1"
 
@@ -67,8 +58,14 @@ require_command "gcloud"
 resolve_gcs_uri
 
 if [ "$dry_run" = "false" ]; then
-    require_env "TEST_SETTINGS_AGE_IDENTITY"
     require_command "age"
+
+    key_file="${TEST_SETTINGS_AGE_KEYS_PATH:-$HOME/.config/age/keys.txt}"
+    if [ ! -f "$key_file" ]; then
+        echo "❌ age key not found: $key_file" >&2
+        echo "   Run 'mise run age:init' or 'mise run secret-manager:download' first." >&2
+        exit 1
+    fi
 fi
 
 repository_root="$(git rev-parse --show-toplevel)"
@@ -174,10 +171,6 @@ if [ "$dry_run" = "true" ]; then
     exit 0
 fi
 
-identity_file="$staging_dir/identity"
-printf '%s\n' "$TEST_SETTINGS_AGE_IDENTITY" >"$identity_file"
-chmod 600 "$identity_file"
-
 for index in "${!remote_uris[@]}"; do
     remote_uri="${remote_uris[$index]}"
     relative_path="${relative_paths[$index]}"
@@ -191,7 +184,7 @@ for index in "${!remote_uris[@]}"; do
 
     if ! age \
         --decrypt \
-        --identity "$identity_file" \
+        --identity "$key_file" \
         --output "$temporary_path" \
         "$encrypted_path"; then
         rm -f "$temporary_path"
