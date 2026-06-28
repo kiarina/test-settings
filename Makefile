@@ -14,10 +14,12 @@ sm-delete:
 #--------------------------------------------------
 gcs-init-bucket:
 	@mise run gcs:init_bucket
-gcs-grant:
-	@mise run gcs:grant_access
 #--------------------------------------------------
+resolve_gcs_uri:
+	@mise run test-settings:resolve_gcs_uri
 upload:
-	@mise run test-settings:upload
+	@mise run test-settings:upload .env
 download:
 	@mise run test-settings:download
+delete:
+	@mise run test-settings:delete

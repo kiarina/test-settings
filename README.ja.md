@@ -20,27 +20,15 @@
 
 ## Prerequisites
 
+### Install required commands
 次の command をインストールします。
 
 - `age` と `age-keygen`
 - Google Cloud CLI (`gcloud`)
 - `mise`
 
-Google Cloud project では billing が有効である必要があります。
-bucket を作成する操作者には bucket の作成と IAM policy の管理権限が必要です。
-
-認証を行い、project を選択します。
-
-```sh
-gcloud auth login
-gcloud config set project $PROJECT_ID
-gcloud auth list
-gcloud config get project
-```
-
-> [!NOTE]
-> Application Default Credentials は必要ありません。
-> task は gcloud CLI が管理する認証情報を使用します。
+### Setup Google Cloud project
+[Google Cloud project](https://cloud.google.com/resource-manager/docs/creating-managing-projects) を作成し、課金を有効にします。
 
 ## Environment Variables
 
@@ -54,43 +42,58 @@ gcloud config get project
 
 ## Quick start
 
-### Setup
+**Google Cloud のセットアップ:**
 ```sh
-export TEST_SETTINGS_PROJECT_ID="your-google-cloud-project"
+echo $TEST_SETTINGS_PROJECT_ID
 
-mise run age:init  # age 鍵を生成する
-mise run secret-manager:upload --dry-run
-mise run secret-manager:upload  # age 鍵を Secret Manager に upload
+gcloud auth login
 
-mise run gcs:init_bucket  # GCS private bucket を作成する
+# GCS, Secret Manager の API を有効化する
+gcloud services enable storage.googleapis.com --project $TEST_SETTINGS_PROJECT_ID
+gcloud services enable secretmanager.googleapis.com --project $TEST_SETTINGS_PROJECT_ID
+
+# GCS private bucket を作成する
+mise run gcs:init_bucket
+
+# サービスアカウント経由で使用したい場合:
+mise run gcs:grant_access serviceAccount:$YOUR_SERVICE_ACCOUNT_EMAIL
+mise run secret-manager:grant_access serviceAccount:$YOUR_SERVICE_ACCOUNT_EMAIL
 ```
 
-### Upload / Download / Delete
+**age のセットアップ:**
+```sh
+# age 鍵を生成する
+mise run age:init
+# age 鍵を追加する
+mise run age:rotate
+
+# age 鍵を Secret Manager に upload
+mise run secret-manager:upload
+# 既に Secret Manager に age 鍵がある場合は、別のマシンで復元する
+mise run secret-manager:download
+# Secret Manager の age 鍵を削除する場合は、以下を実行する
+mise run secret-manager:delete
+```
+
+**既存のプロジェクトで test-settings を使う:**
 ```sh
 TARGET_PROJECT_DIR="/path/to/your/project"
+
+# mise Tasks をコピーする
 cp -r .mise/tasks/test-settings "$TARGET_PROJECT_DIR/.mise/tasks/"
+
 cd "$TARGET_PROJECT_DIR"
 
+# test-settings で管理したいファイルを指定して upload する
 mise run test-settings:upload .env test_settings.yaml --dry-run
-mise run test-settings:upload .env test_settings.yaml  # 指定したファイル名を再帰的に検索・暗号化して GCS に upload する
+mise run test-settings:upload .env test_settings.yaml
 
+# GCS 上の暗号化済みファイルを download して復号する
 mise run test-settings:download --dry-run
-mise run test-settings:download          # GCS 上の暗号化済みファイルを download して復号する
+mise run test-settings:download
 mise run test-settings:download --force  # 既存ファイルがあっても上書きする
 
+# GCS 上の暗号化済みファイルを削除する
 mise run test-settings:delete --dry-run
-mise run test-settings:delete  # GCS 上の暗号化済みファイルを削除する
+mise run test-settings:delete
 ```
-
-### Rotate the age key
-```sh
-mise run age:rotate  # 鍵ファイルに新しい age 鍵を追記する（既存の鍵は残す）
-
-# 鍵ファイルを backup し直す
-mise run secret-manager:upload
-
-# 既存の暗号化ファイルを全 recipient 宛に再暗号化する
-mise run test-settings:upload .env test_settings.yaml
-```
-
-`age:rotate` は既存の identity を残したまま新しい鍵を追記するため、過去に暗号化したファイルも引き続き復号できます。`test-settings:upload` は鍵ファイル内の全 recipient 宛に暗号化するので、上記を実行すると新旧どちらの鍵でも復号できる状態になります。すべてのファイルを再暗号化し終えたら、鍵ファイルから古い `AGE-SECRET-KEY-` 行を削除して `secret-manager:upload` し直すことで、古い鍵を破棄できます。
