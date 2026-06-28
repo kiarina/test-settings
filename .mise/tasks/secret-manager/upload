@@ -6,38 +6,10 @@ set -euo pipefail
 
 dry_run="${usage_dry_run:-false}"
 
-require_env() {
-    local name="$1"
-
-    if [ -z "${!name:-}" ]; then
-        echo "❌ Environment variable $name is required." >&2
-        exit 1
-    fi
-}
-
-require_command() {
-    local name="$1"
-
-    if ! command -v "$name" >/dev/null 2>&1; then
-        echo "❌ Required command not found: $name" >&2
-        exit 1
-    fi
-}
-
-require_api() {
-    local api="$1"
-
-    if ! gcloud services list --enabled --project "$project_id" \
-        --filter="config.name=$api" --format="value(config.name)" 2>/dev/null \
-        | grep -q "^$api$"; then
-        echo "❌ Required Google Cloud API is not enabled: $api" >&2
-        echo "   Enable it with:" >&2
-        echo "     gcloud services enable $api --project $project_id" >&2
-        exit 1
-    fi
-}
-
-require_env "TEST_SETTINGS_PROJECT_ID"
+if [ -z "${TEST_SETTINGS_PROJECT_ID:-}" ]; then
+    echo "❌ Environment variable TEST_SETTINGS_PROJECT_ID is required." >&2
+    exit 1
+fi
 
 project_id="$TEST_SETTINGS_PROJECT_ID"
 secret_name="${TEST_SETTINGS_AGE_KEYS_SECRET_NAME:-test-settings-age-keys}"
@@ -58,8 +30,20 @@ if [ "$dry_run" = "true" ]; then
     exit 0
 fi
 
-require_command "gcloud"
-require_api "secretmanager.googleapis.com"
+if ! command -v gcloud >/dev/null 2>&1; then
+    echo "❌ Required command not found: gcloud" >&2
+    exit 1
+fi
+
+api="secretmanager.googleapis.com"
+if ! gcloud services list --enabled --project "$project_id" \
+    --filter="config.name=$api" --format="value(config.name)" 2>/dev/null \
+    | grep -q "^$api$"; then
+    echo "❌ Required Google Cloud API is not enabled: $api" >&2
+    echo "   Enable it with:" >&2
+    echo "     gcloud services enable $api --project $project_id" >&2
+    exit 1
+fi
 
 if ! gcloud secrets describe "$secret_name" --project "$project_id" --quiet >/dev/null 2>&1; then
     echo "Creating secret $secret_name..."

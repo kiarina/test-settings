@@ -5,15 +5,6 @@
 
 set -euo pipefail
 
-require_command() {
-    local name="$1"
-
-    if ! command -v "$name" >/dev/null 2>&1; then
-        echo "❌ Required command not found: $name" >&2
-        exit 1
-    fi
-}
-
 project_id="${TEST_SETTINGS_PROJECT_ID:-}"
 bucket_name="${TEST_SETTINGS_BUCKET_NAME:-}"
 principal="${usage_principal:-${PRINCIPAL:-}}"
@@ -34,7 +25,10 @@ if [ -z "$principal" ]; then
     exit 1
 fi
 
-require_command "gcloud"
+if ! command -v gcloud >/dev/null 2>&1; then
+    echo "❌ Required command not found: gcloud" >&2
+    exit 1
+fi
 
 echo "🔑 Granting bucket access:"
 echo "   Bucket:    gs://$bucket_name"

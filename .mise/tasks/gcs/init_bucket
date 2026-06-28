@@ -5,15 +5,6 @@
 
 set -euo pipefail
 
-require_command() {
-    local name="$1"
-
-    if ! command -v "$name" >/dev/null 2>&1; then
-        echo "❌ Required command not found: $name" >&2
-        exit 1
-    fi
-}
-
 project_id="${TEST_SETTINGS_PROJECT_ID:-}"
 
 if [ -z "$project_id" ]; then
@@ -24,7 +15,10 @@ fi
 # Resolve the bucket name, defaulting to "<project_id>-test-settings".
 bucket_name="${usage_bucket_name:-${TEST_SETTINGS_BUCKET_NAME:-${project_id}-test-settings}}"
 
-require_command "gcloud"
+if ! command -v gcloud >/dev/null 2>&1; then
+    echo "❌ Required command not found: gcloud" >&2
+    exit 1
+fi
 
 # Skip creation when the bucket already exists.
 if gcloud storage buckets describe "gs://$bucket_name" --project="$project_id" >/dev/null 2>&1; then

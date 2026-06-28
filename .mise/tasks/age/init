@@ -3,16 +3,10 @@
 
 set -euo pipefail
 
-require_command() {
-    local name="$1"
-
-    if ! command -v "$name" >/dev/null 2>&1; then
-        echo "❌ Required command not found: $name" >&2
-        exit 1
-    fi
-}
-
-require_command "age-keygen"
+if ! command -v age-keygen >/dev/null 2>&1; then
+    echo "❌ Required command not found: age-keygen" >&2
+    exit 1
+fi
 
 key_file="${TEST_SETTINGS_AGE_KEYS_PATH:-$HOME/.config/age/keys.txt}"
 key_dir="$(dirname "$key_file")"

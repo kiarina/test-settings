@@ -8,25 +8,10 @@ set -euo pipefail
 
 dry_run="${usage_dry_run:-false}"
 
-require_env() {
-    local name="$1"
-
-    if [ -z "${!name:-}" ]; then
-        echo "❌ Environment variable $name is required." >&2
-        exit 1
-    fi
-}
-
-require_command() {
-    local name="$1"
-
-    if ! command -v "$name" >/dev/null 2>&1; then
-        echo "❌ Required command not found: $name" >&2
-        exit 1
-    fi
-}
-
-require_env "TEST_SETTINGS_PROJECT_ID"
+if [ -z "${TEST_SETTINGS_PROJECT_ID:-}" ]; then
+    echo "❌ Environment variable TEST_SETTINGS_PROJECT_ID is required." >&2
+    exit 1
+fi
 
 project_id="$TEST_SETTINGS_PROJECT_ID"
 secret_name="${TEST_SETTINGS_AGE_KEYS_SECRET_NAME:-test-settings-age-keys}"
@@ -51,7 +36,10 @@ if [ "$dry_run" = "true" ]; then
     exit 0
 fi
 
-require_command "gcloud"
+if ! command -v gcloud >/dev/null 2>&1; then
+    echo "❌ Required command not found: gcloud" >&2
+    exit 1
+fi
 
 if ! gcloud secrets describe "$secret_name" --project "$project_id" --quiet >/dev/null 2>&1; then
     echo "❌ Secret does not exist: projects/$project_id/secrets/$secret_name." >&2

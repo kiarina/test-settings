@@ -7,57 +7,15 @@ set -euo pipefail
 
 dry_run="${usage_dry_run:-false}"
 
-require_command() {
-    local name="$1"
-
-    if ! command -v "$name" >/dev/null 2>&1; then
-        echo "❌ Required command not found: $name" >&2
-        exit 1
-    fi
-}
-
-resolve_gcs_uri() {
-    local bucket_name="${TEST_SETTINGS_BUCKET_NAME:-}"
-    if [ -z "$bucket_name" ] && [ -n "${TEST_SETTINGS_PROJECT_ID:-}" ]; then
-        bucket_name="${TEST_SETTINGS_PROJECT_ID}-test-settings"
-    fi
-    if [ -z "$bucket_name" ]; then
-        echo "❌ Set TEST_SETTINGS_BUCKET_NAME or TEST_SETTINGS_PROJECT_ID to derive the storage path." >&2
-        exit 1
-    fi
-
-    local remote_url owner_repo
-    if ! remote_url="$(git remote get-url origin 2>/dev/null)"; then
-        echo "❌ Could not resolve the 'origin' Git remote to derive the storage path." >&2
-        exit 1
-    fi
-
-    owner_repo="${remote_url%.git}"
-    case "$owner_repo" in
-        git@github.com:*)       owner_repo="${owner_repo#git@github.com:}" ;;
-        ssh://git@github.com/*) owner_repo="${owner_repo#ssh://git@github.com/}" ;;
-        https://github.com/*)   owner_repo="${owner_repo#https://github.com/}" ;;
-        http://github.com/*)    owner_repo="${owner_repo#http://github.com/}" ;;
-        *)
-            echo "❌ The 'origin' remote is not a github.com repository: $remote_url" >&2
-            exit 1
-            ;;
-    esac
-
-    if [[ ! "$owner_repo" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then
-        echo "❌ Could not parse owner/repo from the 'origin' remote: $remote_url" >&2
-        exit 1
-    fi
-
-    gcs_uri="gs://${bucket_name%/}/${owner_repo}"
-}
-
-resolve_gcs_uri
+gcs_uri="$(mise run test-settings:resolve_gcs_uri)"
 
 if [ "$dry_run" = "false" ]; then
-    require_command "age"
-    require_command "age-keygen"
-    require_command "gcloud"
+    for command_name in age age-keygen gcloud; do
+        if ! command -v "$command_name" >/dev/null 2>&1; then
+            echo "❌ Required command not found: $command_name" >&2
+            exit 1
+        fi
+    done
 
     key_file="${TEST_SETTINGS_AGE_KEYS_PATH:-$HOME/.config/age/keys.txt}"
     if [ ! -f "$key_file" ]; then
