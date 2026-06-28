@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+#MISE description="Append a new age key to the key file for rotation (default ~/.config/age/keys.txt)"
+
+set -euo pipefail
+
+if ! command -v age-keygen >/dev/null 2>&1; then
+    echo "❌ Required command not found: age-keygen" >&2
+    exit 1
+fi
+
+key_file="${TEST_SETTINGS_AGE_KEYS_PATH:-$HOME/.config/age/keys.txt}"
+
+if [ ! -f "$key_file" ]; then
+    echo "❌ No age key to rotate: $key_file" >&2
+    echo "   Run 'mise run age:init' to create the first key." >&2
+    exit 1
+fi
+
+staging_dir="$(mktemp -d)"
+trap 'rm -rf "$staging_dir"' EXIT
+
+new_key="$staging_dir/new-key.txt"
+age-keygen -o "$new_key" 2>/dev/null
+
+recipient="$(age-keygen -y "$new_key")"
+
+printf '\n' >>"$key_file"
+cat "$new_key" >>"$key_file"
+chmod 600 "$key_file"
+
+recipients="$(age-keygen -y "$key_file")"
+
+echo "✅ Appended a new age key to: $key_file"
+echo "   New recipient: $recipient"
+echo ""
+echo "   The key file now holds the following recipients:"
+printf '%s\n' "$recipients" | sed 's/^/     /'
+echo ""
+echo "ℹ️  Keeping the old identities lets you still decrypt existing files."
+echo "   To complete the rotation:"
+echo "     1. Run 'mise run secret-manager:upload' to back up the updated key file."
+echo "     2. Re-run 'mise run test-settings:upload <files>' so existing settings"
+echo "        are re-encrypted to every recipient (including the new one)."
+echo "   Once every file has been re-encrypted and re-downloaded, you may remove"
+echo "   the old AGE-SECRET-KEY- line from the key file and upload it again."

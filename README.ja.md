@@ -49,7 +49,7 @@ gcloud config get project
 | `TEST_SETTINGS_PROJECT_ID` | （必須） | 対象とする Google Cloud project ID。 |
 | `TEST_SETTINGS_BUCKET_NAME` | `${TEST_SETTINGS_PROJECT_ID}-test-settings` | test settings を保存する bucket 名。保存先は `gs://${TEST_SETTINGS_BUCKET_NAME}/{owner}/{repo}` となり、`{owner}/{repo}` は `origin` remote の GitHub repository から導出されます。`gcs:init_bucket` / upload / download / delete で使用します。 |
 | `TEST_SETTINGS_BUCKET_LOCATION` | gcloud の compute/region、なければ `asia-northeast1` | `gcs:init_bucket` で作成する bucket の location。 |
-| `TEST_SETTINGS_AGE_KEYS_PATH` | `$HOME/.config/age/keys.txt` | age 鍵ファイルのパス。暗号化用の recipient（公開鍵）と復号用の identity（秘密鍵）はこのファイルから導出します。`age:init` / `test-settings:upload` / `test-settings:download` / Secret Manager 系 task で使用します。 |
+| `TEST_SETTINGS_AGE_KEYS_PATH` | `$HOME/.config/age/keys.txt` | age 鍵ファイルのパス。暗号化用の recipient（公開鍵）と復号用の identity（秘密鍵）はこのファイルから導出します。ファイルに複数の鍵がある場合、`test-settings:upload` はその全 recipient 宛に暗号化し、どの鍵でも復号できます（ローテーション用）。`age:init` / `age:rotate` / `test-settings:upload` / `test-settings:download` / Secret Manager 系 task で使用します。 |
 | `TEST_SETTINGS_AGE_KEYS_SECRET_NAME` | `test-settings-age-keys` | age 鍵を保存する Secret Manager の secret 名。 |
 
 ## Quick start
@@ -57,9 +57,6 @@ gcloud config get project
 ### Setup
 ```sh
 export TEST_SETTINGS_PROJECT_ID="your-google-cloud-project"
-export TEST_SETTINGS_AGE_KEYS_PATH="$HOME/.config/age/keys.txt"
-export TEST_SETTINGS_BUCKET_NAME="${TEST_SETTINGS_PROJECT_ID}-test-settings"
-export TEST_SETTINGS_AGE_KEYS_SECRET_NAME="test-settings-age-keys"
 
 mise run age:init  # age 鍵を生成する
 mise run secret-manager:upload --dry-run
@@ -84,3 +81,16 @@ mise run test-settings:download --force  # 既存ファイルがあっても上�
 mise run test-settings:delete --dry-run
 mise run test-settings:delete  # GCS 上の暗号化済みファイルを削除する
 ```
+
+### Rotate the age key
+```sh
+mise run age:rotate  # 鍵ファイルに新しい age 鍵を追記する（既存の鍵は残す）
+
+# 鍵ファイルを backup し直す
+mise run secret-manager:upload
+
+# 既存の暗号化ファイルを全 recipient 宛に再暗号化する
+mise run test-settings:upload .env test_settings.yaml
+```
+
+`age:rotate` は既存の identity を残したまま新しい鍵を追記するため、過去に暗号化したファイルも引き続き復号できます。`test-settings:upload` は鍵ファイル内の全 recipient 宛に暗号化するので、上記を実行すると新旧どちらの鍵でも復号できる状態になります。すべてのファイルを再暗号化し終えたら、鍵ファイルから古い `AGE-SECRET-KEY-` 行を削除して `secret-manager:upload` し直すことで、古い鍵を破棄できます。

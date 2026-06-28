@@ -24,7 +24,6 @@ if [ "$dry_run" = "false" ]; then
         exit 1
     fi
 
-    recipient="$(age-keygen -y "$key_file")"
 fi
 
 repository_root="$(git rev-parse --show-toplevel)"
@@ -82,13 +81,19 @@ fi
 staging_dir="$(mktemp -d)"
 trap 'rm -rf "$staging_dir"' EXIT
 
+# Derive every recipient from the key file so that, when keys.txt holds
+# multiple identities (e.g. during rotation), files are encrypted to all of
+# them and remain decryptable with any one key.
+recipients_file="$staging_dir/recipients"
+age-keygen -y "$key_file" >"$recipients_file"
+
 for relative_path in "${settings_files[@]}"; do
     encrypted_path="$staging_dir/$relative_path.age"
     mkdir -p "$(dirname "$encrypted_path")"
 
     age \
         --encrypt \
-        --recipient "$recipient" \
+        --recipients-file "$recipients_file" \
         --output "$encrypted_path" \
         "$relative_path"
 
