@@ -93,6 +93,11 @@ printf 'TEST_SETTINGS_PROJECT_ID=\n' >> .env
 # Specify the files you want to manage with test-settings and upload them
 mise run test-settings:upload .env test_settings.yaml --dry-run
 mise run test-settings:upload .env test_settings.yaml
+# Repeat --exclude-dir to omit generated or otherwise unwanted directories
+mise run test-settings:upload .env test_settings.yaml \
+  --exclude-dir .next \
+  --exclude-dir build \
+  --dry-run
 # The target files are searched recursively, as shown below:
 # ${TARGET_PROJECT_DIR}/
 #   .env
@@ -110,3 +115,7 @@ mise run test-settings:download --force  # Overwrite even if local files already
 mise run test-settings:delete --dry-run
 mise run test-settings:delete
 ```
+
+The upload task always excludes `.git`, `.venv`, and `tests/assets`. Each `--exclude-dir`
+adds another directory and excludes its entire subtree. A name such as `.next` matches at
+any depth; a path containing `/`, such as `packages/generated`, is relative to the repository root.

@@ -93,6 +93,11 @@ printf 'TEST_SETTINGS_PROJECT_ID=\n' >> .env
 # test-settings で管理したいファイルを指定して upload する
 mise run test-settings:upload .env test_settings.yaml --dry-run
 mise run test-settings:upload .env test_settings.yaml
+# 生成物などを除外する場合は、--exclude-dir を繰り返し指定する
+mise run test-settings:upload .env test_settings.yaml \
+  --exclude-dir .next \
+  --exclude-dir build \
+  --dry-run
 # 対象のファイルは下記のように再帰的に検索されます:
 # ${TARGET_PROJECT_DIR}/
 #   .env
@@ -110,3 +115,7 @@ mise run test-settings:download --force  # 既存ファイルがあっても上�
 mise run test-settings:delete --dry-run
 mise run test-settings:delete
 ```
+
+upload task は `.git`、`.venv`、`tests/assets` を常に除外します。`--exclude-dir` を指定すると、
+その directory と配下を追加で除外します。`.next` のような名前はすべての階層で一致し、
+`packages/generated` のように `/` を含む指定は repository root からの相対 path として扱います。

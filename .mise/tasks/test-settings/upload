@@ -2,6 +2,7 @@
 #MISE description="Encrypt and upload test settings to Google Cloud Storage"
 #USAGE long_about "Encrypt and upload test settings to Google Cloud Storage.\n\nSee https://github.com/kiarina/test-settings for details."
 #USAGE flag "--dry-run" help="Show files and destinations without encrypting or uploading"
+#USAGE flag "--exclude-dir <dirs>" var=#true help="Exclude directories by name or repository-relative path (repeatable)"
 #USAGE arg "<names>" var=#true help="File names to search for across the repository and upload (e.g. .env test_settings.yaml)"
 
 set -euo pipefail
@@ -42,6 +43,28 @@ fi
 
 cd "$repository_root"
 
+excluded_dirs=(.git .venv tests/assets)
+eval "additional_excluded_dirs=(${usage_exclude_dir:-})"
+for excluded_dir in "${additional_excluded_dirs[@]}"; do
+    excluded_dir="${excluded_dir#./}"
+    excluded_dir="${excluded_dir%/}"
+
+    case "/$excluded_dir/" in
+        '/'|*'/../'*|*'/./'*|*'//'*)
+            echo "❌ Unsafe excluded directory: $excluded_dir" >&2
+            exit 1
+            ;;
+    esac
+    case "$excluded_dir" in
+        /*|*\\*)
+            echo "❌ Excluded directories must be repository-relative: $excluded_dir" >&2
+            exit 1
+            ;;
+    esac
+
+    excluded_dirs+=("$excluded_dir")
+done
+
 # Build the find name expression from the requested names so that each name is
 # searched for across the whole repository (e.g. packages/*/​.env).
 find_name_expr=()
@@ -53,6 +76,17 @@ for name in "${names[@]}"; do
 done
 
 settings_files=()
+find_prune_expr=()
+for excluded_dir in "${excluded_dirs[@]}"; do
+    if [ "${#find_prune_expr[@]}" -gt 0 ]; then
+        find_prune_expr+=(-o)
+    fi
+    case "$excluded_dir" in
+        */*) find_prune_expr+=(-path "./$excluded_dir") ;;
+        *) find_prune_expr+=(-name "$excluded_dir") ;;
+    esac
+done
+
 while IFS= read -r -d '' path; do
     relative_path="${path#./}"
 
@@ -64,7 +98,7 @@ while IFS= read -r -d '' path; do
     settings_files+=("$relative_path")
 done < <(
     find . \
-        \( -path './.git' -o -path './.venv' -o -path './tests/assets' \) -prune -o \
+        -type d \( "${find_prune_expr[@]}" \) -prune -o \
         -type f \( "${find_name_expr[@]}" \) -print0
 )
 
