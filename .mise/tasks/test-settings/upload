@@ -44,26 +44,29 @@ fi
 cd "$repository_root"
 
 excluded_dirs=(.git .venv tests/assets)
+additional_excluded_dirs=()
 eval "additional_excluded_dirs=(${usage_exclude_dir:-})"
-for excluded_dir in "${additional_excluded_dirs[@]}"; do
-    excluded_dir="${excluded_dir#./}"
-    excluded_dir="${excluded_dir%/}"
+if [ "${#additional_excluded_dirs[@]}" -gt 0 ]; then
+    for excluded_dir in "${additional_excluded_dirs[@]}"; do
+        excluded_dir="${excluded_dir#./}"
+        excluded_dir="${excluded_dir%/}"
 
-    case "/$excluded_dir/" in
-        '/'|*'/../'*|*'/./'*|*'//'*)
-            echo "❌ Unsafe excluded directory: $excluded_dir" >&2
-            exit 1
-            ;;
-    esac
-    case "$excluded_dir" in
-        /*|*\\*)
-            echo "❌ Excluded directories must be repository-relative: $excluded_dir" >&2
-            exit 1
-            ;;
-    esac
+        case "/$excluded_dir/" in
+            '/'|*'/../'*|*'/./'*|*'//'*)
+                echo "❌ Unsafe excluded directory: $excluded_dir" >&2
+                exit 1
+                ;;
+        esac
+        case "$excluded_dir" in
+            /*|*\\*)
+                echo "❌ Excluded directories must be repository-relative: $excluded_dir" >&2
+                exit 1
+                ;;
+        esac
 
-    excluded_dirs+=("$excluded_dir")
-done
+        excluded_dirs+=("$excluded_dir")
+    done
+fi
 
 # Build the find name expression from the requested names so that each name is
 # searched for across the whole repository (e.g. packages/*/​.env).
