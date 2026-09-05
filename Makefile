@@ -1,4 +1,6 @@
-.PHONY: age-init age-rotate sm-upload sm-download sm-delete gcs-init-bucket gcs-grant upload download
+.PHONY: lint age-init age-rotate sm-upload sm-download sm-delete gcs-init-bucket gcs-grant upload download
+lint:
+	@mise run lint
 #--------------------------------------------------
 age-init:
 	@mise run age:init

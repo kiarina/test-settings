@@ -30,11 +30,11 @@ fi
 
 repository_root="$(git rev-parse --show-toplevel)"
 
+# usage passes repeatable arguments as a shell-quoted list, so expand it the same
+# way as usage_exclude_dir below instead of relying on bare word splitting (which
+# would also glob-expand names such as '*.env').
 names=()
-while IFS= read -r name; do
-    [ -n "$name" ] || continue
-    names+=("$name")
-done < <(printf '%s\n' ${usage_names:-})
+eval "names=(${usage_names:-})"
 
 if [ "${#names[@]}" -eq 0 ]; then
     echo "❌ No file names specified. Pass one or more names, e.g. mise run test-settings:upload .env test_settings.yaml" >&2
@@ -51,8 +51,10 @@ if [ "${#additional_excluded_dirs[@]}" -gt 0 ]; then
         excluded_dir="${excluded_dir#./}"
         excluded_dir="${excluded_dir%/}"
 
+        # An empty value becomes '//' here, so it is rejected along with the
+        # traversal and double-slash cases.
         case "/$excluded_dir/" in
-            '/'|*'/../'*|*'/./'*|*'//'*)
+            *'/../'*|*'/./'*|*'//'*)
                 echo "❌ Unsafe excluded directory: $excluded_dir" >&2
                 exit 1
                 ;;
